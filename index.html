@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Unit 7 英語互動站 - 語言治療師單字學習</title>
+    <style>
+        :root {
+            --primary: #4A90E2;
+            --secondary: #F5A623;
+            --success: #7ED321;
+            --danger: #FF5E5E;
+            --bg: #F0F4F8;
+            --quiz-purple: #6C63FF;
+            --dark: #333;
+        }
+        * { touch-action: manipulation; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background-color: var(--bg); margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; overflow-x: hidden; }
+        nav { width: 100%; background: white; box-shadow: 0 2px 8px rgba(0,0,0,0.1); display: flex; justify-content: center; gap: 4px; padding: 12px 5px; position: sticky; top: 0; z-index: 100; }
+        .nav-btn { flex: 1; max-width: 85px; padding: 10px 0; border-radius: 12px; border: 2px solid var(--primary); background: transparent; color: var(--primary); font-weight: bold; font-size: 0.8rem; cursor: pointer; text-align: center; transition: 0.2s; }
+        .nav-btn.active { background: var(--primary); color: white; }
+        .container { width: 95%; max-width: 650px; margin-top: 15px; display: none; flex-direction: column; align-items: center; padding-bottom: 50px; }
+        .container.active { display: flex; }
+
+        /* Flip card */
+        .flip-card { background-color: transparent; width: 100%; height: 520px; perspective: 1000px; margin-bottom: 15px; cursor: pointer; }
+        .flip-card-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.6s; transform-style: preserve-3d; }
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back {
+            position: absolute; width: 100%; height: 100%;
+            -webkit-backface-visibility: hidden; backface-visibility: hidden;
+            border-radius: 25px; display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            padding: 28px 22px; box-shadow: 0 10px 20px rgba(0,0,0,0.08);
+            border: 1px solid #eee; overflow-y: auto;
+        }
+        .flip-card-front { background-color: white; }
+        .flip-card-back { background-color: white; transform: rotateY(180deg); }
+
+        .word { font-size: 2.8rem; color: var(--primary); font-weight: bold; margin-bottom: 8px; }
+        .counter { color: #aaa; font-size: 0.85rem; margin-bottom: 6px; }
+        .sense-row { width: 100%; text-align: left; margin-bottom: 10px; padding: 10px 14px; background: #f7f9ff; border-radius: 12px; border-left: 4px solid var(--primary); }
+        .sense-pos { display: inline-block; background: #e8f4fd; color: var(--primary); border-radius: 20px; padding: 2px 10px; font-size: 0.78rem; font-weight: 700; margin-bottom: 4px; }
+        .sense-def { font-size: 0.97rem; color: #444; line-height: 1.45; font-style: italic; }
+        .hint-flip { color: #bbb; font-size: 0.82rem; margin-top: 14px; }
+
+        /* Back */
+        .back-sense { width: 100%; text-align: left; margin-bottom: 9px; padding: 10px 14px; background: #f7f9ff; border-radius: 12px; border-left: 4px solid var(--primary); }
+        .back-pos { display: inline-block; background: #e8f4fd; color: var(--primary); border-radius: 20px; padding: 2px 10px; font-size: 0.75rem; font-weight: 700; margin-bottom: 4px; }
+        .back-def-ch { font-size: 1.1rem; color: #222; font-weight: bold; margin-bottom: 4px; }
+        .back-example { font-size: 0.82rem; color: #666; line-height: 1.4; font-style: italic; }
+        .extra-info { font-size: 0.9rem; color: var(--dark); background: #fdf2e9; padding: 11px 14px; border-radius: 14px; width: 100%; margin-top: 10px; text-align: left; border: 1px solid var(--secondary); }
+
+        /* Match */
+        #match-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+        .match-item { background: white; border: 2px solid #E5E7EB; border-radius: 12px; min-height: 88px; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; font-weight: bold; cursor: pointer; text-align: center; padding: 8px; transition: 0.2s; user-select: none; }
+        .match-item.selected { border-color: var(--primary); background: #EBF4FF; }
+        .match-item.correct { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+        .match-item.wrong { background: var(--danger) !important; color: white !important; border-color: var(--danger) !important; }
+
+        .btn-main { width: 100%; min-height: 55px; border-radius: 15px; font-size: 1.1rem; font-weight: bold; margin-bottom: 12px; cursor: pointer; border: none; transition: 0.15s; }
+        .btn-main:active { opacity: 0.85; transform: scale(0.98); }
+        .feedback { min-height: 42px; margin-top: 8px; font-weight: bold; font-size: 1.15rem; text-align: center; }
+
+        .quiz-audio-btn { width: 88px; height: 88px; background: var(--quiz-purple); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; margin: 8px auto 16px; border: none; cursor: pointer; box-shadow: 0 4px 15px rgba(108,99,255,0.3); transition: 0.15s; }
+        .quiz-audio-btn:active { transform: scale(0.95); }
+        .quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+        .option-btn { background: white; border: 2px solid #E5E7EB; border-radius: 15px; padding: 13px 8px; font-size: 0.95rem; cursor: pointer; min-height: 70px; color: #333; font-weight: 500; transition: 0.15s; }
+        .option-btn:hover { border-color: var(--primary); background: #f0f7ff; }
+
+        .report-item { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid #EEE; }
+        .report-label { font-weight: bold; color: #555; font-size: 1rem; }
+        .report-val { color: var(--primary); font-weight: 800; font-size: 1.05rem; }
+        .tip-box { background: #e8f8ee; border: 1px solid #a8e6bf; border-radius: 12px; padding: 10px 14px; width: 100%; font-size: 0.88rem; color: #2d6a4f; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <button class="nav-btn active" onclick="showPage('learn')">Learn</button>
+    <button class="nav-btn" onclick="showPage('game')">Game</button>
+    <button class="nav-btn" onclick="showPage('quiz')">Quiz</button>
+    <button class="nav-btn" onclick="showPage('match')">Match</button>
+    <button class="nav-btn" onclick="showPage('report')">Report</button>
+</nav>
+
+<!-- LEARN -->
+<div id="learn" class="container active">
+    <div class="tip-box">💡 點擊卡片翻面，看中文釋義與例句！</div>
+    <div class="flip-card" onclick="this.classList.toggle('flipped')">
+        <div class="flip-card-inner" id="learn-card-inner"></div>
+    </div>
+    <button class="btn-main" style="background:var(--secondary);color:white;" onclick="handleSpeak();event.stopPropagation();">🔊 Listen（聽音）</button>
+    <button class="btn-main" style="background:var(--primary);color:white;" onclick="handlePractice();event.stopPropagation();">🎤 Practice（開口練）</button>
+    <div id="learn-feedback" class="feedback"></div>
+    <button class="btn-main" style="background:var(--dark);color:white;" onclick="nextLearnWord();event.stopPropagation();">Next 單字 →</button>
+</div>
+
+<!-- GAME -->
+<div id="game" class="container">
+    <div style="background:white;border-radius:20px;padding:20px;width:100%;text-align:center;box-shadow:0 8px 15px rgba(0,0,0,0.05);">
+        <div style="display:flex;justify-content:space-between;font-weight:bold;margin-bottom:16px;width:100%;">
+            <span>Score: <span id="game-score-display">0</span></span>
+            <span style="color:var(--danger);">Time: <span id="game-time-display">60</span>s</span>
+        </div>
+        <div style="font-size:0.85rem;color:#888;margin-bottom:8px;">看到單字，大聲唸出來！</div>
+        <div id="game-word-display" class="word" style="margin:30px 0;">READY?</div>
+        <div id="game-feedback" class="feedback"></div>
+    </div>
+    <button id="game-start-btn" class="btn-main" style="background:var(--success);color:white;margin-top:20px;" onclick="startGame()">▶ START CHALLENGE</button>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="container">
+    <div style="background:white;border-radius:20px;padding:20px;width:100%;text-align:center;box-shadow:0 8px 15px rgba(0,0,0,0.05);" id="quiz-main-card">
+        <div style="display:flex;justify-content:space-between;margin-bottom:12px;font-weight:bold;color:#666;width:100%;">
+            <span>題號: <span id="quiz-num">1</span> / 10</span>
+            <span>得分: <span id="quiz-score-display">0</span></span>
+        </div>
+        <div style="font-size:0.8rem;color:#999;margin-bottom:4px;">聽音後選出正確中文意思</div>
+        <button class="quiz-audio-btn" onclick="playQuizAudio()">🔊</button>
+        <div id="quiz-word-hint" style="font-size:0.88rem;color:#bbb;margin-bottom:12px;font-style:italic;min-height:18px;"></div>
+        <div id="quiz-options" class="quiz-options"></div>
+    </div>
+    <div id="quiz-feedback" class="feedback"></div>
+    <button id="quiz-retry-btn" class="btn-main" style="background:var(--primary);color:white;display:none;" onclick="startQuizSession()">🔄 Restart Quiz</button>
+</div>
+
+<!-- MATCH -->
+<div id="match" class="container">
+    <div style="background:white;border-radius:20px;padding:20px;width:100%;text-align:center;box-shadow:0 8px 15px rgba(0,0,0,0.05);">
+        <div style="display:flex;justify-content:space-between;font-weight:bold;margin-bottom:10px;">
+            <span>Match Game</span>
+            <span style="color:var(--primary);">⏱ <span id="match-timer">0</span>s</span>
+        </div>
+        <p style="font-size:0.9rem;color:var(--dark);margin:0 0 3px;font-weight:800;">配對單字與其同義字</p>
+        <p style="font-size:0.8rem;color:#888;margin:0 0 14px;">Match each word with its synonym</p>
+        <div id="match-grid"></div>
+    </div>
+    <button id="match-start-btn" class="btn-main" style="background:var(--success);color:white;margin-top:20px;" onclick="startMatchGame()">▶ 開始挑戰</button>
+    <div id="match-feedback" class="feedback"></div>
+</div>
+
+<!-- REPORT -->
+<div id="report" class="container">
+    <div style="background:white;border-radius:20px;padding:22px;width:100%;box-shadow:0 8px 15px rgba(0,0,0,0.05);">
+        <h2 style="margin-top:0;color:var(--dark);">📊 Progress Report</h2>
+        <div class="report-item"><span class="report-label">📖 已學單字數</span><span class="report-val"><span id="words-seen">0</span> / <span id="words-total">0</span></span></div>
+        <div class="report-item"><span class="report-label">🎮 Game 最高分</span><span class="report-val"><span id="best-game">0</span> 分</span></div>
+        <div class="report-item"><span class="report-label">📝 Quiz 最高得分</span><span class="report-val"><span id="best-quiz">0</span> / 100</span></div>
+        <div class="report-item"><span class="report-label">🔗 Match 最快紀錄</span><span class="report-val"><span id="best-match">--</span> 秒</span></div>
+    </div>
+    <div style="background:white;border-radius:20px;padding:20px;width:100%;margin-top:14px;box-shadow:0 8px 15px rgba(0,0,0,0.05);">
+        <h3 style="margin-top:0;color:var(--dark);">📚 Unit 7 單字總覽</h3>
+        <div id="word-list-summary" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// VOCABULARY — 30 headwords, multi-sense grouped per card
+// ============================================================
+const vocabulary = [
+  { word:"speech", senses:[
+      {pos:"n. [U]", def_en:"a piece of spoken language; the ability to talk", def_ch:"言語，說話能力", example_en:"Sharon experienced a loss of speech because of brain damage. She had difficulty communicating with others."},
+      {pos:"n. [C]", def_en:"a formal talk given to a group of people", def_ch:"演講，演說", example_en:"Jack gave a really touching speech at his son's wedding."}
+    ], syn:"talk, address", ant:"silence, quiet"},
+  { word:"barrier", senses:[
+      {pos:"n. [C] ①", def_en:"something that prevents someone from achieving his or her purpose", def_ch:"障礙，妨礙", example_en:"Lack of hard work is a major barrier to success."},
+      {pos:"n. [C] ②", def_en:"a fence or gate that prevents someone from moving in a certain direction", def_ch:"柵欄，屏障", example_en:"The police put up barriers to keep the crowd from getting close to the scene of the crime."}
+    ], syn:"obstacle, fence", ant:"help, opening"},
+  { word:"skill", senses:[
+      {pos:"n. [C]", def_en:"an ability to do something well, especially through learning or practicing", def_ch:"技巧，技能", example_en:"Jessica has good coding skills, which can help her land a great job at a technology company."}
+    ], syn:"ability, talent", ant:"inability, weakness"},
+  { word:"swallow", senses:[
+      {pos:"vt.", def_en:"to move something in the mouth through the throat and into the stomach", def_ch:"吞嚥", example_en:"Linda drank some water to help her swallow the pills more easily."}
+    ], syn:"gulp, consume", ant:"spit out, reject"},
+  { word:"personality", senses:[
+      {pos:"n. [U/C]", def_en:"one's character, especially the way he or she behaves toward other people", def_ch:"人格，個性", example_en:"Every student in our class voted for Evelyn to be the class leader because of her warm and pleasant personality."}
+    ], syn:"character, nature", ant:"behavior, manner"},
+  { word:"essential", senses:[
+      {pos:"adj.", def_en:"very necessary and important", def_ch:"必需的，不可或缺的", example_en:"Air, water, and food are essential for human beings. No one can live without them."},
+      {pos:"n. [C] (usu. pl.)", def_en:"a basic thing that is completely necessary", def_ch:"必需品，不可或缺的東西", example_en:"The cheap hostel provides its guests with only a few essentials, such as a bed and a bathroom."}
+    ], syn:"necessary, vital", ant:"unnecessary, optional"},
+  { word:"examine", senses:[
+      {pos:"vt.", def_en:"to look at someone or something closely and carefully", def_ch:"（仔細地）檢查", example_en:"Tina lay on her back with her mouth wide open to let the dentist examine her teeth."}
+    ], syn:"inspect, check", ant:"ignore, overlook"},
+  { word:"examination", senses:[
+      {pos:"n. [C] ①", def_en:"a detailed look at something or someone to find out information", def_ch:"檢查，調查", example_en:"The doctor gave Iris a detailed examination to see what was wrong with her."},
+      {pos:"n. [C] ②", def_en:"an official test of knowledge or ability (formal)", def_ch:"考試", example_en:"Lucy is studying hard for the entrance examination next January so that she can enter her dream college."}
+    ], syn:"inspection, test", ant:"neglect, ignorance"},
+  { word:"equip", senses:[
+      {pos:"vt. ①", def_en:"to give someone the necessary knowledge or skills to do something", def_ch:"使有能力，使有所準備", example_en:"The teacher equipped his students with the necessary knowledge before they started working on their science project."},
+      {pos:"vt. ②", def_en:"to provide someone or a place with things needed for a particular function", def_ch:"配備，裝備", example_en:"To ensure experiments can be carried out, the laboratory is equipped with the most advanced computers and instruments."}
+    ], syn:"prepare, supply", ant:"deprive, strip"},
+  { word:"equipment", senses:[
+      {pos:"n. [U]", def_en:"the machines, tools, or things that someone needs for a particular activity", def_ch:"設備，器材", example_en:"Every piece of equipment in this office, such as the copier and printer, is for everyone to share."}
+    ], syn:"tools, devices", ant:"bare hands"},
+  { word:"sympathetic", senses:[
+      {pos:"adj.", def_en:"showing pity for or understanding of someone who is suffering or has a problem", def_ch:"有同情心的，同情的", example_en:"I was sympathetic toward Jill when she said she had a bad headache because I suffered from the same pain myself."}
+    ], syn:"caring, compassionate", ant:"uncaring, cold"},
+  { word:"trust", senses:[
+      {pos:"n. [U]", def_en:"a strong belief that someone is good, reliable, and sincere", def_ch:"信任，相信", example_en:"You can put your trust in Anita. She always keeps her word."},
+      {pos:"vt.", def_en:"to believe that someone is good and honest", def_ch:"信任，相信", example_en:"I trust Joseph to complete this project, so I have decided to choose him as the leader of the team."}
+    ], syn:"faith, confidence", ant:"distrust, doubt"},
+  { word:"patient", senses:[
+      {pos:"n. [C]", def_en:"a person who is receiving medical treatment", def_ch:"病人，患者", example_en:"The doctor told the patient that if he took the medicine regularly and got enough rest, he would feel better soon."},
+      {pos:"adj.", def_en:"able to stay calm and not get angry when waiting or dealing with problems", def_ch:"有耐心的", example_en:"Ms. Tyler is a popular teacher because she is always patient with her students."}
+    ], syn:"calm, tolerant", ant:"impatient, restless"},
+  { word:"patience", senses:[
+      {pos:"n. [U]", def_en:"the ability to stay calm and accept delays or problems without getting angry", def_ch:"耐心", example_en:"Albert has little patience with Lydia because she seldom gets her job done in time."}
+    ], syn:"tolerance, calmness", ant:"impatience, frustration"},
+  { word:"keen", senses:[
+      {pos:"adj. ①", def_en:"very good or highly developed", def_ch:"敏銳的，靈敏的", example_en:"Tracy has a keen eye for fashion. Almost every piece of clothing in her store sells very well."},
+      {pos:"adj. ②", def_en:"wanting something to happen or wanting to do something very much", def_ch:"渴望的，熱切的", example_en:"The children were keen to open their presents on Christmas Day."}
+    ], syn:"sharp, eager", ant:"dull, unwilling"},
+  { word:"assess", senses:[
+      {pos:"vt.", def_en:"to think carefully about someone or something in order to make a judgment", def_ch:"評估，評定", example_en:"There will be a written test and an interview to assess the interviewees' ability to do this job."}
+    ], syn:"evaluate, judge", ant:"guess, ignore"},
+  { word:"assessment", senses:[
+      {pos:"n. [C]", def_en:"a judgment or opinion about something after looking at it carefully", def_ch:"評估，評價", example_en:"The company made an environmental impact assessment before the factory was constructed."}
+    ], syn:"evaluation, judgment", ant:"guess, assumption"},
+  { word:"force", senses:[
+      {pos:"vt.", def_en:"to make something happen or make someone do something by using power or threats", def_ch:"強迫，迫使", example_en:"This company was forced to lay off some of its employees because of financial concerns."}
+    ], syn:"compel, make", ant:"allow, permit"},
+  { word:"critical", senses:[
+      {pos:"adj. ①", def_en:"extremely important or necessary", def_ch:"極重要的，關鍵的", example_en:"Regular exercise and a balanced diet are both critical to a healthy life."},
+      {pos:"adj. ②", def_en:"expressing a negative opinion about someone or something", def_ch:"批評的，挑剔的", example_en:"Mr. Clooney was critical of my history report and asked me to rewrite it."}
+    ], syn:"crucial, disapproving", ant:"minor, approving"},
+  { word:"creative", senses:[
+      {pos:"adj.", def_en:"having unusual ideas to produce new things or works of art", def_ch:"有創造力的，有創意的", example_en:"Jason is a very creative student. He often thinks of new and interesting ways to solve problems."}
+    ], syn:"imaginative, original", ant:"unimaginative, uncreative"},
+  { word:"create", senses:[
+      {pos:"vt.", def_en:"to make something new exist or happen", def_ch:"創造", example_en:"The painter created an Instagram account to share her artwork."}
+    ], syn:"make, produce", ant:"destroy, remove"},
+  { word:"advance", senses:[
+      {pos:"vt.", def_en:"to develop or improve knowledge, technology, etc.", def_ch:"促進，使發展", example_en:"The new study will advance our knowledge of this disease and hopefully help us find a more effective treatment."},
+      {pos:"n. [C]", def_en:"development or progress in knowledge or technology", def_ch:"發展，進步", example_en:"Advances in Internet technology have greatly changed our everyday lives."}
+    ], syn:"develop, progress", ant:"hinder, decline"},
+  { word:"separate", senses:[
+      {pos:"vt.", def_en:"to keep someone or something apart from another person or thing", def_ch:"分開，分隔", example_en:"Jerry still doesn't know how to separate egg whites from the yolks."},
+      {pos:"adj.", def_en:"not joined to or together with something else", def_ch:"分開的，單獨的", example_en:"My little brother is trying to keep the red beans separate from the green beans."}
+    ], syn:"divide, individual", ant:"join, combined"},
+  { word:"separation", senses:[
+      {pos:"n. [C]", def_en:"a period of time or state of being apart from someone", def_ch:"分離，離別", example_en:"People who work or study abroad alone have to bear long separations from their families."}
+    ], syn:"division, split", ant:"union, reunion"},
+  { word:"professional", senses:[
+      {pos:"n. [C]", def_en:"a person who works in a job that needs special training and education", def_ch:"專家，專業人員", example_en:"Many rich people often hire professionals to help them with their finances and taxes."},
+      {pos:"adj.", def_en:"relating to a job that needs special training and high standards", def_ch:"專業的，職業的", example_en:"Doctors can give professional medical help to those with health problems."}
+    ], syn:"expert, skilled", ant:"amateur, beginner"},
+  { word:"profession", senses:[
+      {pos:"n. [C]", def_en:"a type of job that needs special training or education", def_ch:"職業", example_en:"Mr. Dillon's two children entered different professions. One became a musician, while the other became a lawyer."}
+    ], syn:"career, occupation", ant:"hobby, pastime"},
+  { word:"license", senses:[
+      {pos:"n. [C]", def_en:"an official document that allows someone to do or have something", def_ch:"執照，許可證", example_en:"You need to pass a driving test and get a driver's license to drive on the roads."}
+    ], syn:"permit, certificate", ant:"ban, prohibition"},
+  { word:"require", senses:[
+      {pos:"vt.", def_en:"to need something, or to make something necessary by rule", def_ch:"需要，要求", example_en:"Taiwanese males are required to do military training."}
+    ], syn:"need, demand", ant:"avoid, not need"},
+  { word:"requirement", senses:[
+      {pos:"n. [C]", def_en:"something that is needed or demanded, especially by a rule", def_ch:"要求，規定", example_en:"Many people who applied for the position did not meet the requirements of the job, so they were not interviewed."}
+    ], syn:"condition, demand", ant:"option, choice"},
+  { word:"purpose", senses:[
+      {pos:"n. [U]", def_en:"a feeling of having a reason for what one does or meaning in life", def_ch:"重要意義", example_en:"Ryan's baby daughter gave him a new sense of purpose, which pushed him to work harder to provide for his family."},
+      {pos:"n. [C]", def_en:"the reason why someone does something or the aim that is intended", def_ch:"目的，意圖", example_en:"The purpose of this meeting is to gather ideas and come up with new solutions to our current problems."}
+    ], syn:"aim, goal", ant:"aimlessness, accident"}
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let learnIdx = 0;
+let wordsSeen = new Set();
+let bestScores = { game:0, quiz:0, match:null };
+let quizSession = { num:1, score:0, curTarget:null };
+let quizUsed = [], matchUsed = [];
+let gameActive = false, gameScore = 0;
+
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+let mainRec = null;
+if (SpeechRec) { try { mainRec = new SpeechRec(); mainRec.lang='en-US'; mainRec.interimResults=false; } catch(e){} }
+
+// ============================================================
+// NAV
+// ============================================================
+function showPage(id) {
+    document.querySelectorAll('.container').forEach(c=>c.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    const labels=['learn','game','quiz','match','report'];
+    document.querySelectorAll('.nav-btn').forEach((b,i)=>{ if(labels[i]===id) b.classList.add('active'); });
+    window.speechSynthesis.cancel(); gameActive=false; clearInterval(window.matchInt);
+    if(mainRec){try{mainRec.stop();}catch(e){}}
+    if(id==='learn') updateLearn();
+    if(id==='quiz') startQuizSession();
+    if(id==='report') updateReport();
+}
+
+function globalSpeak(text, rate) {
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text); u.lang='en-US'; u.rate=rate||0.85;
+    window.speechSynthesis.speak(u);
+}
+
+// ============================================================
+// CARD BUILDER
+// ============================================================
+function buildCard(d, idx) {
+    // FRONT: word + sense rows (pos + English def only, NO example)
+    const frontSenses = d.senses.map(s=>`
+        <div class="sense-row">
+            <div class="sense-pos">${s.pos}</div>
+            <div class="sense-def">${s.def_en}</div>
+        </div>`).join('');
+
+    // BACK: word + sense rows (pos + Chinese def + example) + syn/ant
+    const backSenses = d.senses.map(s=>`
+        <div class="back-sense">
+            <div class="back-pos">${s.pos}</div>
+            <div class="back-def-ch">${s.def_ch}</div>
+            <div class="back-example">📝 ${s.example_en}</div>
+        </div>`).join('');
+
+    return `
+        <div class="flip-card-front">
+            <div class="counter">${idx+1} / ${vocabulary.length}</div>
+            <div class="word">${d.word}</div>
+            ${frontSenses}
+            <div class="hint-flip">點擊翻面看中文 ↩</div>
+        </div>
+        <div class="flip-card-back">
+            <div class="counter">${idx+1} / ${vocabulary.length}</div>
+            <div class="word" style="font-size:2.3rem;">${d.word}</div>
+            ${backSenses}
+            <div class="extra-info">
+                <div>📖 <strong>Synonyms 同義字</strong>: ${d.syn}</div>
+                <div style="margin-top:6px;">🔄 <strong>Antonyms 反義字</strong>: ${d.ant}</div>
+            </div>
+        </div>`;
+}
+
+// ============================================================
+// LEARN
+// ============================================================
+function updateLearn() {
+    const d = vocabulary[learnIdx];
+    wordsSeen.add(learnIdx);
+    const card = document.querySelector('.flip-card');
+    if(card) card.classList.remove('flipped');
+    document.getElementById('learn-card-inner').innerHTML = buildCard(d, learnIdx);
+    document.getElementById('learn-feedback').innerText = "";
+}
+function nextLearnWord() { learnIdx=(learnIdx+1)%vocabulary.length; updateLearn(); }
+function handleSpeak() { globalSpeak(vocabulary[learnIdx].word); }
+
+function getDiffHtml(target, input) {
+    let html="";
+    for(let i=0;i<target.length;i++){
+        if((input[i]||'').toLowerCase()===target[i].toLowerCase()) html+=target[i];
+        else html+=`<span style="color:var(--danger);text-decoration:underline;font-weight:900;">${target[i]}</span>`;
+    }
+    return html;
+}
+
+function handlePractice() {
+    if(!mainRec){alert("此瀏覽器不支援語音辨識，請使用 Chrome。");return;}
+    const fb=document.getElementById('learn-feedback');
+    fb.innerText="Listening... 🎤"; fb.style.color="#888";
+    mainRec.onresult=(e)=>{
+        const text=e.results[0][0].transcript.toLowerCase().trim();
+        const target=vocabulary[learnIdx].word.toLowerCase();
+        if(text.includes(target)){fb.innerText="Great job! ✨";fb.style.color="var(--success)";}
+        else{fb.innerHTML=`Try again! ❌<br><small style="color:#666;">Correct: ${getDiffHtml(target,text)}</small>`;fb.style.color="var(--danger)";}
+    };
+    mainRec.onerror=()=>{fb.innerText="無法辨識，請再試";fb.style.color="var(--danger)";};
+    try{mainRec.start();}catch(e){}
+}
+
+// ============================================================
+// GAME
+// ============================================================
+function startGame() {
+    if(!mainRec){alert("此瀏覽器不支援語音辨識。");return;}
+    gameActive=true; gameScore=0; let time=60;
+    document.getElementById('game-score-display').innerText="0";
+    document.getElementById('game-start-btn').style.display='none';
+    document.getElementById('game-feedback').innerText="";
+    const timer=setInterval(()=>{
+        time--; document.getElementById('game-time-display').innerText=time;
+        if(time<=0||!gameActive){
+            clearInterval(timer); gameActive=false;
+            try{mainRec.stop();}catch(e){}
+            if(gameScore>bestScores.game) bestScores.game=gameScore;
+            document.getElementById('game-start-btn').style.display='block';
+            document.getElementById('game-word-display').innerText="TIME UP! 🎉";
+            document.getElementById('game-feedback').innerText=`最終得分: ${gameScore} 分`;
+        }
+    },1000);
+    loadNextGameWord();
+}
+function loadNextGameWord() {
+    if(!gameActive) return;
+    const target=vocabulary[Math.floor(Math.random()*vocabulary.length)].word;
+    document.getElementById('game-word-display').innerText=target;
+    document.getElementById('game-feedback').innerText="";
+    mainRec.onresult=(e)=>{
+        const said=e.results[0][0].transcript.toLowerCase();
+        if(said.includes(target.toLowerCase())){
+            gameScore+=10; document.getElementById('game-score-display').innerText=gameScore;
+            document.getElementById('game-feedback').innerText="✅ +10";
+            loadNextGameWord();
+        }
+    };
+    mainRec.onend=()=>{if(gameActive)try{mainRec.start();}catch(e){}};
+    try{mainRec.start();}catch(e){}
+}
+
+// ============================================================
+// QUIZ
+// ============================================================
+function startQuizSession() {
+    quizUsed=[]; quizSession={num:1,score:0,curTarget:null};
+    document.getElementById('quiz-retry-btn').style.display='none';
+    document.getElementById('quiz-main-card').style.display='block';
+    document.getElementById('quiz-feedback').innerText="";
+    loadQuiz();
+}
+function loadQuiz() {
+    const fb=document.getElementById('quiz-feedback');
+    const container=document.getElementById('quiz-options');
+    if(quizSession.num>10){
+        if(quizSession.score>bestScores.quiz) bestScores.quiz=quizSession.score;
+        fb.innerText=`🎉 完成！得分 ${quizSession.score}/100`; fb.style.color="var(--success)";
+        document.getElementById('quiz-main-card').style.display='none';
+        document.getElementById('quiz-retry-btn').style.display='block';
+        return;
+    }
+    document.getElementById('quiz-num').innerText=quizSession.num;
+    document.getElementById('quiz-score-display').innerText=quizSession.score;
+    fb.innerText="";
+
+    const pool=vocabulary.filter(v=>!quizUsed.includes(v.word));
+    const target=pool[Math.floor(Math.random()*pool.length)];
+    quizSession.curTarget=target; quizUsed.push(target.word);
+    const correctDef=target.senses[0].def_ch;
+
+    document.getElementById('quiz-word-hint').innerText="";
+    setTimeout(()=>{const el=document.getElementById('quiz-word-hint');if(el)el.innerText=target.word;},2000);
+
+    const opts=[correctDef]; let attempts=0;
+    while(opts.length<4&&attempts<80){
+        const r=vocabulary[Math.floor(Math.random()*vocabulary.length)].senses[0].def_ch;
+        if(!opts.includes(r)) opts.push(r); attempts++;
+    }
+    opts.sort(()=>0.5-Math.random());
+    container.innerHTML='';
+    opts.forEach(opt=>{
+        const b=document.createElement('button'); b.className='option-btn'; b.innerText=opt;
+        b.onclick=()=>{
+            document.querySelectorAll('.option-btn').forEach(btn=>btn.onclick=null);
+            if(opt===correctDef){
+                b.style.background="#e8f8ee"; b.style.borderColor="var(--success)";
+                quizSession.score+=10; document.getElementById('quiz-score-display').innerText=quizSession.score;
+                fb.innerText="✅ Correct!"; fb.style.color="var(--success)";
+            } else {
+                b.style.background="#FFEBEE"; b.style.borderColor="var(--danger)";
+                fb.innerText=`❌ 正確答案: ${correctDef}`; fb.style.color="var(--danger)";
+            }
+            quizSession.num++; setTimeout(loadQuiz,1100);
+        };
+        container.appendChild(b);
+    });
+    globalSpeak(target.word);
+}
+function playQuizAudio(){if(quizSession.curTarget)globalSpeak(quizSession.curTarget.word);}
+
+// ============================================================
+// MATCH
+// ============================================================
+function startMatchGame() {
+    document.getElementById('match-start-btn').style.display='none';
+    document.getElementById('match-feedback').innerText="";
+    let mTime=0,matchesFound=0,firstCard=null,matchActive=true;
+    clearInterval(window.matchInt);
+    window.matchInt=setInterval(()=>{mTime++;document.getElementById('match-timer').innerText=mTime;},1000);
+    let pool=vocabulary.filter(v=>!matchUsed.includes(v.word));
+    if(pool.length<6){matchUsed=[];pool=[...vocabulary];}
+    const sub=pool.sort(()=>0.5-Math.random()).slice(0,6);
+    sub.forEach(s=>matchUsed.push(s.word));
+    let cards=[];
+    sub.forEach(v=>{
+        cards.push({id:v.word,text:v.word});
+        cards.push({id:v.word,text:v.syn.split(',')[0].trim()});
+    });
+    cards.sort(()=>0.5-Math.random());
+    const grid=document.getElementById('match-grid'); grid.innerHTML='';
+    cards.forEach(item=>{
+        const div=document.createElement('div'); div.className='match-item'; div.innerText=item.text;
+        div.onclick=()=>{
+            if(!matchActive||div.classList.contains('correct')||div===firstCard?.div) return;
+            div.classList.add('selected');
+            if(!firstCard){firstCard={div,item};}
+            else{
+                if(firstCard.item.id===item.id){
+                    div.classList.add('correct'); firstCard.div.classList.add('correct'); matchesFound++;
+                    if(matchesFound===6){
+                        clearInterval(window.matchInt);
+                        if(!bestScores.match||mTime<bestScores.match) bestScores.match=mTime;
+                        document.getElementById('match-feedback').innerText=`🎉 完成！ ${mTime} 秒`;
+                        document.getElementById('match-start-btn').style.display='block';
+                    }
+                    firstCard=null;
+                } else {
+                    matchActive=false; div.classList.add('wrong'); firstCard.div.classList.add('wrong');
+                    setTimeout(()=>{div.classList.remove('selected','wrong');firstCard.div.classList.remove('selected','wrong');firstCard=null;matchActive=true;},700);
+                }
+            }
+        };
+        grid.appendChild(div);
+    });
+}
+
+// ============================================================
+// REPORT
+// ============================================================
+function updateReport() {
+    document.getElementById('best-game').innerText=bestScores.game;
+    document.getElementById('best-quiz').innerText=bestScores.quiz;
+    document.getElementById('best-match').innerText=bestScores.match||"--";
+    document.getElementById('words-seen').innerText=wordsSeen.size;
+    document.getElementById('words-total').innerText=vocabulary.length;
+    const listEl=document.getElementById('word-list-summary'); listEl.innerHTML='';
+    vocabulary.forEach(v=>{
+        const div=document.createElement('div');
+        div.style.cssText='background:#f7f9ff;border-radius:10px;padding:8px 10px;font-size:0.85rem;';
+        const allDefs=v.senses.map(s=>s.def_ch).join(' / ');
+        div.innerHTML=`<strong style="color:var(--primary);">${v.word}</strong><br><span style="color:#666;font-size:0.76rem;">${allDefs}</span>`;
+        listEl.appendChild(div);
+    });
+}
+
+// INIT
+updateLearn();
+</script>
+</body>
+</html>
